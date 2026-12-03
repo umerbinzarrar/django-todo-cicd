@@ -43,8 +43,20 @@ pipeline {
         // Build the image
         sh 'docker build -t todo .'
         
-        // Run the container with a specific name (e.g., 'todo_container')
-        sh 'docker run -d -p 8100:8000 --name todo_container todo'
+        // Task 3: two containers from the same image 'todo'
+        // host port 8000 -> container 8000, host port 8001 -> container 8000
+        sh 'docker run -d -p 8000:8000 --name todo_container1 todo'
+        sh 'docker run -d -p 8001:8000 --name todo_container2 todo'
+
+        // Verify both containers are running
+        sh 'docker ps --filter "name=todo_container" --format "table {{.Names}}\\t{{.Status}}\\t{{.Ports}}"'
+        sh '''
+          for c in todo_container1 todo_container2; do
+            state=$(docker inspect -f '{{.State.Running}}' $c)
+            echo "$c running: $state"
+            [ "$state" = "true" ] || exit 1
+          done
+        '''
       }
       post {
         always {
@@ -52,13 +64,14 @@ pipeline {
           // Sleep for 2 minutes before stopping and deleting containers
           sleep 120
 
-          // Stop the container using its name
-          echo 'Stopping container...'
-          sh 'docker stop todo_container'
+          // Stop both containers ('|| true' so cleanup never hides the real error)
+          echo 'Stopping containers...'
+          sh 'docker stop todo_container1 todo_container2 || true'
 
-          // Remove the container
-          echo 'Removing container...'
-          sh 'docker rm todo_container'
+          // Remove both containers
+          echo 'Removing containers...'
+          sh 'docker rm todo_container1 todo_container2 || true'
+          sh 'docker ps -a --filter "name=todo_container" --format "{{.Names}}" | grep . || echo "No todo containers left"'
         }
       }
     }
