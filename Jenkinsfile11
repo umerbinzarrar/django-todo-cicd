@@ -24,7 +24,12 @@ pipeline {
 
       stage('Build') {
       agent {
-        docker { image 'django:latest' }
+        // reuseNode: run the container on the executor we already hold
+        // (this Jenkins has 1 executor; without it the stage waits forever)
+        docker {
+          image 'django:latest'
+          reuseNode true
+        }
       }
       steps {
             // Run the Django server in the foreground
