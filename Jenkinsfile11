@@ -39,6 +39,12 @@ pipeline {
     }
 
     stage('Deploy') {
+      // Task 5: deploy only from the develop branch.
+      // A plain Pipeline job has no BRANCH_NAME, so we check GIT_BRANCH
+      // (set by the Code Checkout stage, e.g. 'origin/develop').
+      when {
+        expression { env.GIT_BRANCH == 'origin/develop' }
+      }
       steps {
         // Build the image
         sh 'docker build -t todo .'
