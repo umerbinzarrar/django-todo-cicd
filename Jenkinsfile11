@@ -2,6 +2,26 @@ pipeline {
   agent any
 
   stages {
+    // Task 1: get the code from GitHub and show where it came from
+    stage('Code Checkout') {
+      steps {
+        script {
+          // checkout scm = use the repo/branch configured in the Jenkins job
+          def scmVars = checkout scm
+          env.GIT_BRANCH = scmVars.GIT_BRANCH
+          env.GIT_URL = scmVars.GIT_URL
+        }
+        sh '''
+          echo "Repository name : $(basename -s .git "$(git config --get remote.origin.url)")"
+          echo "Remote URL      : $(git config --get remote.origin.url)"
+          echo "Current branch  : ${GIT_BRANCH}"
+          echo "Commit          : $(git rev-parse --short HEAD)"
+          echo "Files in workspace ${WORKSPACE}:"
+          ls -la
+        '''
+      }
+    }
+
       stage('Build') {
       agent {
         docker { image 'django:latest' }
